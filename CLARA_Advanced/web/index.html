@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/clara-icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="icon" href="/clara-icon.svg" type="image/svg+xml" />
+  <title>CLARA — Personal AI Assistant | Cloud Beta</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .glass-nav {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .hero-grid {
+      background-image:
+        radial-gradient(at 15% 15%, rgba(79, 70, 229, 0.08) 0px, transparent 50%),
+        radial-gradient(at 85% 20%, rgba(6, 182, 212, 0.09) 0px, transparent 45%),
+        linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 3.6s ease-in-out infinite;
+    }
+    @keyframes blinkEyes {
+      0%, 92%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(0.12); }
+    }
+    .robot-eye {
+      transform-origin: center;
+      animation: blinkEyes 4.5s infinite;
+    }
+    @keyframes wavePulse {
+      0%, 100% { height: 6px; }
+      50% { height: 20px; }
+    }
+    .wave-bar {
+      width: 3px;
+      height: 6px;
+      border-radius: 999px;
+      background: #4f46e5;
+      transition: height 0.2s ease;
+    }
+    .speaking .wave-bar {
+      animation: wavePulse 0.7s ease-in-out infinite;
+    }
+    .speaking .wave-bar:nth-child(2) { animation-delay: 0.12s; }
+    .speaking .wave-bar:nth-child(3) { animation-delay: 0.24s; }
+    .speaking .wave-bar:nth-child(4) { animation-delay: 0.36s; }
+    .speaking .wave-bar:nth-child(5) { animation-delay: 0.18s; }
+  </style>
+</head>
+<body class="antialiased selection:bg-indigo-100 selection:text-indigo-900">
+  <div id="mobileVoiceBar" class="fixed bottom-4 left-4 right-4 z-50 flex items-center gap-2 rounded-2xl bg-slate-950 text-white p-3 shadow-2xl md:hidden">
+    <button id="wakeToggle" class="rounded-xl bg-indigo-600 px-4 py-3 font-semibold text-sm">● Start Clara</button>
+    <span id="wakeState" class="text-xs text-slate-300 flex-1">Tap once, then say “Clara” + your command</span>
+    <button id="mobileChat" class="rounded-xl border border-slate-700 px-3 py-3 text-sm">Chat</button>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="glass-nav sticky top-0 z-40 border-b border-slate-200/80">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <a href="#top" class="flex items-center gap-2.5 group">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-cyan-500 flex items-center justify-center shadow-sm shadow-indigo-500/20">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="4" y="7" width="16" height="12" rx="4" />
+            <circle cx="9.5" cy="13" r="1.25" fill="currentColor" stroke="none" />
+            <circle cx="14.5" cy="13" r="1.25" fill="currentColor" stroke="none" />
+            <path d="M12 3v4M9 3h6" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div>
+          <span class="font-bold text-slate-900 tracking-tight text-lg">Clara</span>
+          <span class="ml-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70">v8 Cloud Beta</span>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
+        <a href="#capabilities" class="hover:text-slate-900 transition-colors">Capabilities</a>
+        <a href="#desktop-demo" class="hover:text-slate-900 transition-colors">Desktop Robot</a>
+        <a href="#architecture" class="hover:text-slate-900 transition-colors">How It Works</a>
+        <a href="#voices" class="hover:text-slate-900 transition-colors">Voices</a>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
+        <button id="navSpeakBtn" type="button" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm">
+          <svg class="w-4 h-4 text-indigo-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" stroke-linecap="round" />
+          </svg>
+          Hear Clara
+        </button>
+        <button id="openSetupBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-all shadow-sm shadow-indigo-600/20">
+          Get Clara
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CLARA Cloud account + secure desktop pairing -->
+  <section id="cloud-account" class="bg-white border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
+        <div class="max-w-xl">
+          <div class="text-xs font-bold uppercase tracking-wider text-indigo-600">CLARA Cloud</div>
+          <h2 class="text-xl font-bold text-slate-900 mt-1">Connect from anywhere</h2>
+          <p class="text-sm text-slate-600 mt-1">Sign in, pair your own Windows computer, then control it securely from your phone or another computer on any network.</p>
+          <p id="cloudAccountMessage" class="text-sm text-slate-500 mt-3" role="status" aria-live="polite">Checking cloud connection…</p>
+        </div>
+        <div class="w-full lg:max-w-xl rounded-2xl border border-slate-200 bg-slate-50 p-4">
+          <form id="cloudAuthForm" class="space-y-3">
+            <div class="grid sm:grid-cols-2 gap-3">
+              <label class="block text-xs font-semibold text-slate-700">Email
+                <input id="cloudEmail" type="email" autocomplete="email" required maxlength="254" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-500" placeholder="you@example.com" />
+              </label>
+              <label class="block text-xs font-semibold text-slate-700">Password (10+ characters)
+                <input id="cloudPassword" type="password" autocomplete="current-password" required minlength="10" maxlength="256" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-500" placeholder="Your password" />
+              </label>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="cloudLoginBtn" type="submit" class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">Sign in</button>
+              <button id="cloudRegisterBtn" type="button" class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100">Create account</button>
+            </div>
+          </form>
+          <div id="cloudSignedIn" class="hidden space-y-3">
+            <div class="flex items-center justify-between gap-3">
+              <div class="min-w-0"><div class="text-xs text-slate-500">Signed in as</div><div id="cloudSignedInEmail" class="font-semibold text-slate-900 truncate"></div></div>
+              <button id="cloudLogoutBtn" type="button" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700">Sign out</button>
+            </div>
+            <div class="rounded-xl bg-white border border-slate-200 p-3">
+              <div class="font-semibold text-sm text-slate-900">Your Windows computers</div>
+              <div id="cloudDeviceList" class="text-sm text-slate-600 mt-2">No paired computer yet.</div>
+              <button id="cloudPairBtn" type="button" class="mt-3 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">Pair a Windows computer</button>
+              <div id="cloudPairInstructions" class="hidden mt-3 rounded-xl border border-indigo-200 bg-indigo-50 p-3">
+                <div class="text-xs font-bold uppercase tracking-wide text-indigo-800">One-time pairing code · expires in 10 minutes</div>
+                <div id="cloudPairCode" class="font-mono text-2xl font-bold tracking-[0.2em] text-indigo-950 my-2"></div>
+                <p class="text-xs leading-relaxed text-indigo-900">On the Windows PC, open PowerShell in the extracted CLARA_Advanced folder, paste the command below, and keep the agent terminal running after pairing.</p>
+                <code id="cloudPairCommand" class="block break-all rounded-lg bg-slate-950 text-green-300 p-2 mt-2 text-xs"></code>
+                <button id="cloudCopyPairCommand" type="button" class="mt-2 rounded-lg border border-indigo-300 bg-white px-3 py-2 text-xs font-semibold text-indigo-800">Copy command</button>
+              </div>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-3">Beta note: use an email you control and a unique password. Account email verification, recovery and billing must be added before a public commercial launch.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Hero Section -->
+  <main id="top">
+    <section class="hero-grid border-b border-slate-200/80">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 grid lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+        <!-- Left Copy -->
+        <div class="lg:col-span-6 space-y-6">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-slate-200 shadow-sm text-xs font-medium text-slate-700">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            Windows Desktop Companion &bull; Voice + Automation
+          </div>
+
+          <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.12]">
+            Your desktop robot that <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-cyan-600">actually gets work done.</span>
+          </h1>
+
+          <p class="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
+            Pair the private Windows companion with your account. Then send commands from this website or your phone on any network—the paired PC performs approved app, browser, file and desktop actions locally.
+          </p>
+
+          <!-- Voice Greeting Banner -->
+          <div class="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-sm flex items-center justify-between gap-4 max-w-xl">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div class="w-11 h-11 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center shrink-0">
+                <div id="heroWave" class="flex items-center gap-1 h-5">
+                  <span class="wave-bar"></span>
+                  <span class="wave-bar"></span>
+                  <span class="wave-bar"></span>
+                  <span class="wave-bar"></span>
+                  <span class="wave-bar"></span>
+                </div>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Startup Greeting (Female Voice)</p>
+                <p class="text-sm font-medium text-slate-800 truncate">&ldquo;Welcome. How can I help you today?&rdquo;</p>
+              </div>
+            </div>
+            <button id="heroSpeakBtn" type="button" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition-colors">
+              Play Greeting
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button id="heroSetupBtn" type="button" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-all shadow-md shadow-indigo-600/20">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke-linecap="round" stroke-linejoin="round" />
+                <polyline points="7 10 12 15 17 10" stroke-linecap="round" stroke-linejoin="round" />
+                <line x1="12" y1="15" x2="12" y2="3" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              Download &amp; Setup Guide
+            </button>
+            <a href="#desktop-demo" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-all">
+              Try Live Desktop Bot
+            </a>
+          </div>
+        </div>
+
+        <!-- Right Interactive Laptop Desktop Preview -->
+        <div id="desktop-demo" class="lg:col-span-6">
+          <div class="rounded-2xl bg-slate-900 p-3 shadow-2xl shadow-slate-900/15 border border-slate-800">
+            <!-- Laptop Top Bar -->
+            <div class="flex items-center justify-between px-3 py-2 border-b border-slate-800 text-xs text-slate-400">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+                <span class="ml-2 font-medium text-slate-300">Windows Desktop &mdash; Clara Active</span>
+              </div>
+              <span id="simStatusBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium">Ready</span>
+            </div>
+
+            <!-- Simulated Desktop Area -->
+            <div class="relative mt-2 rounded-xl bg-gradient-to-br from-slate-800 via-slate-900 to-indigo-950 p-4 sm:p-5 min-h-[370px] flex flex-col justify-between overflow-hidden">
+              <!-- Desktop App Icons Row -->
+              <div class="grid grid-cols-4 gap-2 max-w-[260px]">
+                <button type="button" data-cmd="open chrome" class="sim-quick flex flex-col items-center gap-1.5 p-2 rounded-xl hover:bg-white/10 transition-colors text-center">
+                  <div class="w-9 h-9 rounded-lg bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-300 text-xs font-bold">Chr</div>
+                  <span class="text-[11px] text-slate-300">Chrome</span>
+                </button>
+                <button type="button" data-cmd="open vs code" class="sim-quick flex flex-col items-center gap-1.5 p-2 rounded-xl hover:bg-white/10 transition-colors text-center">
+                  <div class="w-9 h-9 rounded-lg bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 text-xs font-bold">VS</div>
+                  <span class="text-[11px] text-slate-300">VS Code</span>
+                </button>
+                <button type="button" data-cmd="search youtube lo-fi coding beats" class="sim-quick flex flex-col items-center gap-1.5 p-2 rounded-xl hover:bg-white/10 transition-colors text-center">
+                  <div class="w-9 h-9 rounded-lg bg-rose-500/20 border border-rose-400/30 flex items-center justify-center text-rose-300 text-xs font-bold">YT</div>
+                  <span class="text-[11px] text-slate-300">YouTube</span>
+                </button>
+                <button type="button" data-cmd="open spotify" class="sim-quick flex flex-col items-center gap-1.5 p-2 rounded-xl hover:bg-white/10 transition-colors text-center">
+                  <div class="w-9 h-9 rounded-lg bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 text-xs font-bold">Sp</div>
+                  <span class="text-[11px] text-slate-300">Spotify</span>
+                </button>
+              </div>
+
+              <!-- Simulated Active Action Window -->
+              <div class="my-4 rounded-xl bg-slate-950/75 border border-slate-700/80 p-3.5 backdrop-blur-md">
+                <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2">
+                  <span class="font-semibold text-indigo-300">CLARA ACTION LOG</span>
+                  <span id="simBrainMode">Local + Planner Ready</span>
+                </div>
+                <div id="simLog" class="space-y-2 text-xs text-slate-200 max-h-36 overflow-y-auto pr-1">
+                  <div class="flex items-start gap-2">
+                    <span class="px-1.5 py-0.5 rounded bg-indigo-600/30 text-indigo-200 font-semibold shrink-0">Clara</span>
+                    <span>Welcome. How can I help you today?</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick Command Input + Mini Robot on Desktop -->
+              <div class="flex items-end justify-between gap-3">
+                <form id="simForm" class="flex-1 flex items-center gap-2 bg-slate-950/85 border border-slate-700 rounded-xl p-1.5">
+                  <input id="simInput" type="text" placeholder="Try: open vs code, weather in Pune, set volume 60..." class="w-full bg-transparent text-xs text-white placeholder-slate-400 px-2.5 py-1.5 focus:outline-none" />
+                  <button type="submit" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shrink-0 transition-colors">
+                    Run
+                  </button>
+                </form>
+
+                <!-- Mini Desktop Robot Avatar inside the simulated laptop -->
+                <button id="simRobotBtn" type="button" title="Click Clara Robot" class="animate-float shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-cyan-500 p-0.5 shadow-lg shadow-indigo-500/30 hover:scale-105 transition-transform">
+                  <div class="w-full h-full rounded-[14px] bg-slate-900 flex flex-col items-center justify-center">
+                    <svg class="w-8 h-8" viewBox="0 0 36 36" fill="none">
+                      <line x1="18" y1="3" x2="18" y2="8" stroke="#67e8f9" stroke-width="2" stroke-linecap="round" />
+                      <circle cx="18" cy="3" r="2" fill="#67e8f9" />
+                      <rect x="6" y="8" width="24" height="19" rx="7" fill="#1e293b" stroke="#818cf8" stroke-width="2" />
+                      <ellipse class="robot-eye" cx="13.5" cy="17" rx="2" ry="2.6" fill="#38bdf8" />
+                      <ellipse class="robot-eye" cx="22.5" cy="17" rx="2" ry="2.6" fill="#38bdf8" />
+                      <path d="M14.5 22.5c1 .9 2.2 1.3 3.5 1.3s2.5-.4 3.5-1.3" stroke="#a5b4fc" stroke-width="1.8" stroke-linecap="round" />
+                    </svg>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Capabilities Section -->
+    <section id="capabilities" class="py-16 sm:py-20 max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 mb-1.5">What Clara Can Do</p>
+          <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Built for real desktop action</h2>
+          <p class="text-sm sm:text-base text-slate-600 mt-1.5">The cloud routes commands to your own paired Windows computer, where CLARA’s local automation and planner run.</p>
+        </div>
+
+        <!-- Category Filter Tabs -->
+        <div id="capFilters" class="flex flex-wrap gap-2">
+          <button type="button" data-filter="all" class="cap-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white transition-colors">All</button>
+          <button type="button" data-filter="apps" class="cap-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-colors">Apps &amp; Windows</button>
+          <button type="button" data-filter="browser" class="cap-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-colors">Browser &amp; Media</button>
+          <button type="button" data-filter="skills" class="cap-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-colors">System &amp; Skills</button>
+          <button type="button" data-filter="brain" class="cap-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-colors">AI &amp; Safety</button>
+        </div>
+      </div>
+
+      <div id="capGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Populated by JS for clean filtering -->
+      </div>
+    </section>
+
+    <!-- Architecture / How It Works -->
+    <section id="architecture" class="py-16 bg-white border-y border-slate-200/80">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="max-w-2xl mb-10">
+          <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 mb-1.5">How Clara Works</p>
+          <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">From greeting to verified execution</h2>
+          <p class="text-sm sm:text-base text-slate-600 mt-1.5">Clara combines instant local commands with an optional AI planner—while keeping memory and logs on your laptop.</p>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-6">
+          <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200/80">
+            <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white font-bold flex items-center justify-center mb-4">1</div>
+            <h3 class="font-bold text-slate-900 text-lg mb-2">Wake &amp; Greet</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Launch Clara or run <code class="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-800 text-xs">hands_free.cmd</code>. Say &ldquo;Clara&rdquo; or press Enter—her female voice greets you and listens via microphone or text.
+            </p>
+          </div>
+          <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200/80">
+            <div class="w-10 h-10 rounded-xl bg-cyan-600 text-white font-bold flex items-center justify-center mb-4">2</div>
+            <h3 class="font-bold text-slate-900 text-lg mb-2">Understand &amp; Plan</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Fast commands route locally in milliseconds. Multi-step requests use free local Ollama (<code class="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-800 text-xs">llama3.2:3b</code>) or Claude&rsquo;s approved-tool planner.
+            </p>
+          </div>
+          <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200/80">
+            <div class="w-10 h-10 rounded-xl bg-slate-900 text-white font-bold flex items-center justify-center mb-4">3</div>
+            <h3 class="font-bold text-slate-900 text-lg mb-2">Execute &amp; Verify</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Clara opens apps, searches YouTube/Google, types into active windows, and confirms results. Press <code class="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-800 text-xs">Ctrl+Alt+X</code> anytime for emergency stop.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Voice Personas Section -->
+    <section id="voices" class="py-16 sm:py-20 max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 p-7 sm:p-10 text-white shadow-xl">
+        <div class="grid lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-6 space-y-4">
+            <span class="inline-block text-xs font-semibold uppercase tracking-wider text-cyan-300">Natural Speech Engine</span>
+            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Choose Clara&rsquo;s voice persona</h2>
+            <p class="text-sm sm:text-base text-slate-300 leading-relaxed">
+              Clara defaults to a warm Indian female voice (<code class="text-cyan-300">en-IN-NeerjaNeural</code>) via Edge TTS with automatic offline Windows Speech fallback when you&rsquo;re disconnected.
+            </p>
+            <div class="pt-2 flex flex-wrap gap-2.5" id="voiceButtons">
+              <button type="button" data-voice="Indian Woman (Default)" data-phrase="Welcome. How can I help you today?" class="voice-chip px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white border border-indigo-400">Indian Woman &bull; Neerja</button>
+              <button type="button" data-voice="British Woman" data-phrase="Welcome back. What would you like me to open?" class="voice-chip px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/10 text-slate-200 border border-white/15 hover:bg-white/15">British Woman &bull; Sonia</button>
+              <button type="button" data-voice="American Woman" data-phrase="Hello! I am Clara, ready on your desktop." class="voice-chip px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/10 text-slate-200 border border-white/15 hover:bg-white/15">American Woman &bull; Jenny</button>
+              <button type="button" data-voice="Windows Offline" data-phrase="Offline voice mode is active and ready." class="voice-chip px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/10 text-slate-200 border border-white/15 hover:bg-white/15">Windows Offline</button>
+            </div>
+          </div>
+          <div class="lg:col-span-6">
+            <div class="rounded-2xl bg-white/5 border border-white/10 p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-xs text-slate-400">Selected Voice</p>
+                  <p id="selectedVoiceName" class="font-semibold text-white">Indian Woman (Default)</p>
+                </div>
+                <button id="previewVoiceBtn" type="button" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold transition-colors">
+                  Speak Sample
+                </button>
+              </div>
+              <p id="selectedVoicePhrase" class="text-sm text-slate-200 italic">&ldquo;Welcome. How can I help you today?&rdquo;</p>
+              <div class="text-xs text-slate-400 pt-2 border-t border-white/10 flex flex-wrap gap-x-5 gap-y-1">
+                <span>Local Memory: <strong class="text-slate-200">.clara\memory.db</strong></span>
+                <span>Emergency Stop: <strong class="text-slate-200">Ctrl+Alt+X</strong></span>
+                <span>Test Suite: <strong class="text-slate-200">Included</strong></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white py-8">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+      <p><strong class="text-slate-800">CLARA Cloud Beta</strong> &mdash; Mobile PWA + Private Windows Agent</p>
+      <p>Remote access over HTTPS &bull; User-owned desktop automation &bull; Python 3.13</p>
+    </div>
+  </footer>
+
+  <!-- Floating Desktop Robot Widget (Bottom Right) -->
+  <div class="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+    <!-- Popover Chat Panel -->
+    <div id="botPanel" class="hidden w-[330px] sm:w-[360px] rounded-2xl bg-white border border-slate-200 shadow-2xl shadow-slate-900/20 overflow-hidden">
+      <div class="bg-gradient-to-r from-indigo-600 to-cyan-600 px-4 py-3 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center">
+            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="4" y="7" width="16" height="12" rx="4" />
+              <circle cx="9.5" cy="13" r="1.25" fill="currentColor" stroke="none" />
+              <circle cx="14.5" cy="13" r="1.25" fill="currentColor" stroke="none" />
+              <path d="M12 3v4" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div>
+            <p class="text-sm font-bold leading-tight">Clara Desktop Bot</p>
+            <p class="text-[11px] text-indigo-100">Female Voice &bull; Online</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="botMuteBtn" type="button" title="Toggle voice" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-medium transition-colors">
+            Voice: On
+          </button>
+          <button id="botCloseBtn" type="button" title="Close" class="p-1 rounded-lg hover:bg-white/20 transition-colors">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="botMessages" class="p-3.5 space-y-2.5 max-h-64 overflow-y-auto bg-slate-50 text-xs">
+        <div class="bg-white border border-slate-200 rounded-xl rounded-tl-none p-2.5 text-slate-700 shadow-sm">
+          <span class="font-semibold text-indigo-600 block mb-0.5">Clara</span>
+          Welcome. How can I help you today?
+        </div>
+      </div>
+
+      <!-- Quick Suggestions -->
+      <div class="px-3 py-2 bg-white border-t border-slate-100 flex flex-wrap gap-1.5">
+        <button type="button" data-botcmd="Open YouTube and search Python tutorials" class="bot-chip px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-[11px] font-medium text-slate-700 transition-colors">YouTube Search</button>
+        <button type="button" data-botcmd="Open my latest project in VS Code" class="bot-chip px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-[11px] font-medium text-slate-700 transition-colors">Latest Project</button>
+        <button type="button" data-botcmd="Set a 5 minute timer" class="bot-chip px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-[11px] font-medium text-slate-700 transition-colors">5m Timer</button>
+      </div>
+
+      <form id="botForm" class="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2">
+        <input id="botInput" type="text" placeholder="Ask Clara to open, search, type..." class="flex-1 text-xs px-3 py-2 rounded-xl bg-slate-100 focus:bg-white border border-transparent focus:border-indigo-400 focus:outline-none" />
+        <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors">Send</button>
+      </form>
+    </div>
+
+    <!-- Floating Robot Launcher Button -->
+    <button id="botLauncher" type="button" class="group flex items-center gap-2.5 pl-3 pr-4 py-2.5 rounded-full bg-slate-900 hover:bg-indigo-700 text-white shadow-xl shadow-slate-900/25 border border-slate-700 transition-all">
+      <span class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center">
+        <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="7" width="16" height="12" rx="4" />
+          <circle cx="9.5" cy="13" r="1.25" fill="currentColor" stroke="none" />
+          <circle cx="14.5" cy="13" r="1.25" fill="currentColor" stroke="none" />
+          <path d="M12 3v4" stroke-linecap="round" />
+        </svg>
+      </span>
+      <span class="text-xs font-semibold tracking-wide">Ask Clara</span>
+    </button>
+  </div>
+
+  <!-- Setup & Download Modal -->
+  <div id="setupModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">Set up CLARA on Windows</h3>
+        <button id="closeSetupBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <p class="text-sm text-slate-600">Clara runs natively on Windows (Python 3.13) as a standalone desktop assistant—no browser extension required.</p>
+      <div class="space-y-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl p-4 text-slate-700">
+        <p><strong>1. Quick Start:</strong> Double-click <code class="px-1.5 py-0.5 rounded bg-slate-200">run.cmd</code> (auto-installs dependencies on first launch).</p>
+        <p><strong>2. Hands-Free Wake Mode:</strong> Run <code class="px-1.5 py-0.5 rounded bg-slate-200">hands_free.cmd</code> and say &ldquo;Clara&rdquo; followed by your command.</p>
+        <p><strong>3. Free Local AI (Optional):</strong> Install Ollama and run <code class="px-1.5 py-0.5 rounded bg-slate-200">setup_ai.cmd</code> for offline reasoning.</p>
+        <p><strong>4. Spotify &amp; Planner (Optional):</strong> Use <code class="px-1.5 py-0.5 rounded bg-slate-200">connect_spotify.cmd</code> or <code class="px-1.5 py-0.5 rounded bg-slate-200">add_key.cmd</code> for Claude multi-step planning.</p>
+      </div>
+      <div class="flex justify-end">
+        <button id="doneSetupBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Capability descriptions are provided by the existing CLARA Windows automation modules.
+    const CAPABILITIES = [
+      {
+        cat: 'apps',
+        badge: 'Apps & Windows',
+        title: 'Launch Any Installed App',
+        desc: 'Open Chrome, VS Code, Notepad, Spotify, or any installed Windows program by name—with fuzzy matching and running-process verification.',
+        cmd: 'Open VS Code'
+      },
+      {
+        cat: 'apps',
+        badge: 'Apps & Windows',
+        title: 'Window Focus & Safe Close',
+        desc: 'Bring an already-open app straight to the front, open specific folders, or close apps safely with confirmation.',
+        cmd: 'Switch to Chrome'
+      },
+      {
+        cat: 'apps',
+        badge: 'Apps & Windows',
+        title: 'Type, Scroll & Navigate Active Apps',
+        desc: 'Send typing, forward, rewind, and scroll commands directly to the window you were using just before.',
+        cmd: 'Scroll down'
+      },
+      {
+        cat: 'browser',
+        badge: 'Browser & Media',
+        title: 'YouTube Search & Playback',
+        desc: 'Search any topic or song on YouTube, open results in your browser, and control play, pause, forward, and rewind.',
+        cmd: 'Search YouTube lo-fi beats'
+      },
+      {
+        cat: 'browser',
+        badge: 'Browser & Media',
+        title: 'Google Browser Search',
+        desc: 'Instantly search anything on Google in your default browser without switching windows or lifting your hands.',
+        cmd: 'Search Google Python 3.13 docs'
+      },
+      {
+        cat: 'browser',
+        badge: 'Browser & Media',
+        title: 'Spotify Direct Integration',
+        desc: 'Connect once via connect_spotify.cmd to search tracks, artists, and control playback directly through Spotify.',
+        cmd: 'Play music on Spotify'
+      },
+      {
+        cat: 'skills',
+        badge: 'System & Skills',
+        title: 'Volume & Screen Brightness',
+        desc: 'Set exact computer volume or screen brightness from 0 to 100 by voice or quick text command.',
+        cmd: 'Set volume to 60'
+      },
+      {
+        cat: 'skills',
+        badge: 'System & Skills',
+        title: 'Timers, Weather, Notes & Maths',
+        desc: 'Set spoken countdown timers, check live city weather via Open-Meteo, calculate sums, save notes, and check battery.',
+        cmd: 'Weather in Pune'
+      },
+      {
+        cat: 'brain',
+        badge: 'AI & Safety',
+        title: 'Dual AI Brain & Project Finder',
+        desc: 'Open your latest coding project in VS Code. Runs locally with Ollama (llama3.2:3b) or plans multi-step tasks with Claude.',
+        cmd: 'Open my latest project'
+      }
+    ];
+
+    const capGrid = document.getElementById('capGrid');
+    const capFilters = document.getElementById('capFilters');
+
+    function renderCapabilities(filter) {
+      const items = filter === 'all' ? CAPABILITIES : CAPABILITIES.filter(c => c.cat === filter);
+      capGrid.innerHTML = items.map(item => `
+        <div class="group p-6 rounded-2xl bg-white border border-slate-200/90 hover:border-indigo-300 hover:shadow-lg hover:shadow-indigo-500/5 transition-all flex flex-col justify-between gap-4">
+          <div>
+            <span class="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 mb-3">${item.badge}</span>
+            <h3 class="font-bold text-slate-900 text-base mb-1.5">${item.title}</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">${item.desc}</p>
+          </div>
+          <button type="button" data-run="${item.cmd}" class="cap-try-btn self-start inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition-colors">
+            <span>Try &ldquo;${item.cmd}&rdquo;</span>
+            <span aria-hidden="true">&rarr;</span>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    renderCapabilities('all');
+
+    capFilters.addEventListener('click', (e) => {
+      const btn = e.target.closest('.cap-tab');
+      if (!btn) return;
+      document.querySelectorAll('.cap-tab').forEach(b => {
+        b.className = 'cap-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-colors';
+      });
+      btn.className = 'cap-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white transition-colors';
+      renderCapabilities(btn.dataset.filter);
+    });
+
+    // Female Voice Synthesis Helper (Web Speech API)
+    let voiceEnabled = true;
+    const heroWave = document.getElementById('heroWave');
+
+    function speakClara(text) {
+      if (!voiceEnabled || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        const voices = window.speechSynthesis.getVoices();
+        const female = voices.find(v =>
+          /neerja|sonia|jenny|samantha|victoria|zira|female|google uk english female|google us english/i.test(v.name)
+        ) || voices.find(v => /en/i.test(v.lang));
+        if (female) utter.voice = female;
+        utter.pitch = 1.08;
+        utter.rate = 1.0;
+        utter.onstart = () => heroWave.classList.add('speaking');
+        utter.onend = () => heroWave.classList.remove('speaking');
+        utter.onerror = () => heroWave.classList.remove('speaking');
+        window.speechSynthesis.speak(utter);
+      } catch (err) {
+        heroWave.classList.remove('speaking');
+      }
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    // Desktop Simulator Controls
+    const simLog = document.getElementById('simLog');
+    const simForm = document.getElementById('simForm');
+    const simInput = document.getElementById('simInput');
+    const simStatusBadge = document.getElementById('simStatusBadge');
+
+    function appendSimLog(sender, text) {
+      const isClara = sender === 'Clara';
+      const row = document.createElement('div');
+      row.className = 'flex items-start gap-2';
+      row.innerHTML = `<span class="px-1.5 py-0.5 rounded ${isClara ? 'bg-indigo-600/30 text-indigo-200' : 'bg-slate-700 text-slate-200'} font-semibold shrink-0">${sender}</span><span></span>`;
+      row.querySelector('span:last-child').textContent = text;
+      simLog.appendChild(row);
+      simLog.scrollTop = simLog.scrollHeight;
+    }
+
+    let liveBackend = false;
+    let cloudMode = false;
+    let cloudAccount = null;
+    let backendCheckPromise = null;
+
+    async function apiRequest(path, options = {}) {
+      const headers = { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) };
+      const response = await fetch(path, { ...options, headers, credentials: 'same-origin', cache: 'no-store' });
+      let data = {};
+      try { data = await response.json(); } catch (_) {}
+      if (!response.ok) {
+        const detail = Array.isArray(data.detail) ? data.detail.map(item => item.msg).join(', ') : data.detail;
+        throw new Error(detail || data.error || `Request failed (${response.status})`);
+      }
+      return data;
+    }
+
+    function setAccountMessage(message, isError = false) {
+      const el = document.getElementById('cloudAccountMessage');
+      el.textContent = message;
+      el.className = `text-sm mt-3 ${isError ? 'text-rose-600' : 'text-slate-500'}`;
+    }
+
+    async function refreshDevices() {
+      const data = await apiRequest('/api/devices');
+      const target = document.getElementById('cloudDeviceList');
+      target.replaceChildren();
+      if (!data.devices.length) {
+        target.textContent = 'No paired computer yet. Pair the Windows PC where you want CLARA to perform desktop actions.';
+        return;
+      }
+      data.devices.forEach(device => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 border-t border-slate-100 py-2';
+        const label = document.createElement('span');
+        label.className = 'min-w-0 truncate';
+        label.textContent = `${device.name} · ${device.online ? 'Online' : 'Offline'}`;
+        const revoke = document.createElement('button');
+        revoke.type = 'button'; revoke.className = 'shrink-0 text-xs font-semibold text-rose-600';
+        revoke.textContent = device.revoked_at ? 'Revoked' : 'Revoke';
+        revoke.disabled = Boolean(device.revoked_at);
+        revoke.addEventListener('click', async () => {
+          if (!confirm(`Revoke access for ${device.name}?`)) return;
+          try { await apiRequest(`/api/devices/${encodeURIComponent(device.id)}`, { method: 'DELETE' }); await refreshDevices(); }
+          catch (error) { setAccountMessage(error.message, true); }
+        });
+        row.append(label, revoke); target.appendChild(row);
+      });
+    }
+
+    async function refreshCloudAccount() {
+      try {
+        const data = await apiRequest('/api/account');
+        cloudAccount = data;
+        document.getElementById('cloudAuthForm').classList.add('hidden');
+        document.getElementById('cloudSignedIn').classList.remove('hidden');
+        document.getElementById('cloudSignedInEmail').textContent = data.email;
+        setAccountMessage('Your CLARA Cloud account is ready. Pair your Windows computer to enable real desktop actions.');
+        await refreshDevices();
+      } catch (_) {
+        cloudAccount = null;
+        document.getElementById('cloudAuthForm').classList.remove('hidden');
+        document.getElementById('cloudSignedIn').classList.add('hidden');
+      }
+    }
+
+    async function checkBackend() {
+      try {
+        const r = await fetch('/api/status', { cache: 'no-store' });
+        if (!r.ok) throw new Error('Cloud server unavailable');
+        const d = await r.json();
+        liveBackend = true;
+        cloudMode = d.mode === 'cloud-relay';
+        simStatusBadge.textContent = cloudMode ? 'CLARA Cloud' : 'Terminal Live';
+        document.getElementById('simBrainMode').textContent = cloudMode ? 'Secure Cloud + Private Desktop Agent' : 'Connected to Python Terminal';
+        if (cloudMode) await refreshCloudAccount();
+        else setAccountMessage('This is the local desktop bridge. Use the deployed CLARA Cloud address for access from other networks.');
+      } catch (_) {
+        liveBackend = false;
+        cloudMode = false;
+        setAccountMessage('CLARA Cloud is not reachable. Check the deployment URL and refresh this page.', true);
+      }
+    }
+    backendCheckPromise = checkBackend();
+    setInterval(() => { if (cloudMode && cloudAccount) refreshDevices().catch(() => {}); }, 15000);
+
+    async function sendCloudCommand(cmd) {
+      if (!cloudAccount) return { reply: 'Please sign in to your CLARA Cloud account above before sending commands.', spokenByServer: false };
+      const created = await apiRequest('/api/commands', { method: 'POST', body: JSON.stringify({ command: cmd }) });
+      const commandId = created.command_id;
+      const deadline = Date.now() + 240000;
+      while (Date.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, 1100));
+        const state = await apiRequest(`/api/commands/${encodeURIComponent(commandId)}`);
+        if (state.status === 'completed') return { reply: state.reply || 'Done.', spokenByServer: false };
+        if (state.status === 'failed') return { reply: state.reply || 'The desktop agent could not complete that command.', spokenByServer: false };
+      }
+      return { reply: 'CLARA is still working or the desktop agent connection was interrupted. Check the Windows agent terminal and try again.', spokenByServer: false };
+    }
+
+    async function executeClaraCommand(cmd) {
+      if (backendCheckPromise) await backendCheckPromise;
+      if (!liveBackend) return { reply: 'CLARA server is unavailable. Refresh the page or check your internet connection.', spokenByServer: false };
+      if (cloudMode) {
+        try { return await sendCloudCommand(cmd); }
+        catch (error) { return { reply: error.message, spokenByServer: false }; }
+      }
+      try {
+        let token = localStorage.getItem('clara_token') || '';
+        const send = accessToken => fetch('/api/command', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(accessToken ? { 'X-Clara-Token': accessToken } : {}) },
+          body: JSON.stringify({ command: cmd, speak: voiceEnabled })
+        });
+        let r = await send(token);
+        if (r.status === 401) {
+          token = prompt('Enter your local CLARA access token:') || '';
+          if (token) { localStorage.setItem('clara_token', token); r = await send(token); }
+        }
+        const d = await r.json().catch(() => ({}));
+        if (r.ok) return { reply: d.reply || 'Done.', spokenByServer: true };
+        return { reply: d.error || 'Access denied. Check your local host token.', spokenByServer: false };
+      } catch (_) {
+        return { reply: 'Could not reach the local CLARA server.', spokenByServer: false };
+      }
+    }
+
+    const cloudAuthForm = document.getElementById('cloudAuthForm');
+    async function submitCloudAuth(endpoint) {
+      const email = document.getElementById('cloudEmail').value.trim();
+      const password = document.getElementById('cloudPassword').value;
+      try {
+        await apiRequest(endpoint, { method: 'POST', body: JSON.stringify({ email, password }) });
+        document.getElementById('cloudPassword').value = '';
+        await refreshCloudAccount();
+      } catch (error) { setAccountMessage(error.message, true); }
+    }
+    cloudAuthForm.addEventListener('submit', event => { event.preventDefault(); submitCloudAuth('/api/auth/login'); });
+    document.getElementById('cloudRegisterBtn').addEventListener('click', () => submitCloudAuth('/api/auth/register'));
+    document.getElementById('cloudLogoutBtn').addEventListener('click', async () => {
+      try { await apiRequest('/api/auth/logout', { method: 'POST' }); cloudAccount = null; await refreshCloudAccount(); }
+      catch (error) { setAccountMessage(error.message, true); }
+    });
+    document.getElementById('cloudPairBtn').addEventListener('click', async () => {
+      try {
+        const data = await apiRequest('/api/devices/pair-code', { method: 'POST', body: JSON.stringify({ device_name: 'My Windows PC' }) });
+        document.getElementById('cloudPairCode').textContent = data.code;
+        const command = `cmd /c run_cloud_agent.cmd --server ${location.origin} --pair-code ${data.code}`;
+        document.getElementById('cloudPairCommand').textContent = command;
+        document.getElementById('cloudPairInstructions').classList.remove('hidden');
+        setAccountMessage('Pairing code created. It can be used once and expires in 10 minutes.');
+      } catch (error) { setAccountMessage(error.message, true); }
+    });
+    document.getElementById('cloudCopyPairCommand').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(document.getElementById('cloudPairCommand').textContent); setAccountMessage('Pairing command copied.'); }
+      catch (_) { setAccountMessage('Select and copy the pairing command manually.', true); }
+    });
+
+    async function runSimCommand(cmd) {
+      appendSimLog('You', cmd);
+      simStatusBadge.textContent = 'Running...';
+      const { reply, spokenByServer } = await executeClaraCommand(cmd);
+      appendSimLog('Clara', reply);
+      simStatusBadge.textContent = cloudMode ? 'CLARA Cloud' : (liveBackend ? 'Terminal Live' : 'Offline');
+      if (!spokenByServer) speakClara(reply);
+    }
+
+    simForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = simInput.value.trim();
+      if (!val) return;
+      simInput.value = '';
+      runSimCommand(val);
+    });
+
+    document.querySelectorAll('.sim-quick').forEach(btn => {
+      btn.addEventListener('click', () => runSimCommand(btn.dataset.cmd));
+    });
+
+    document.getElementById('simRobotBtn').addEventListener('click', () => {
+      const greeting = 'Welcome. How can I help you today?';
+      appendSimLog('Clara', greeting);
+      speakClara(greeting);
+    });
+
+    capGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.cap-try-btn');
+      if (!btn) return;
+      document.getElementById('desktop-demo').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      runSimCommand(btn.dataset.run);
+    });
+
+    // Hero & Nav Voice Greeting Buttons
+    document.getElementById('heroSpeakBtn').addEventListener('click', () => {
+      speakClara('Welcome. How can I help you today?');
+    });
+    document.getElementById('navSpeakBtn').addEventListener('click', () => {
+      speakClara('Welcome. How can I help you today?');
+    });
+
+    // Voice Persona Selector
+    const selectedVoiceName = document.getElementById('selectedVoiceName');
+    const selectedVoicePhrase = document.getElementById('selectedVoicePhrase');
+    let currentVoicePhrase = 'Welcome. How can I help you today?';
+
+    document.getElementById('voiceButtons').addEventListener('click', (e) => {
+      const btn = e.target.closest('.voice-chip');
+      if (!btn) return;
+      document.querySelectorAll('.voice-chip').forEach(b => {
+        b.className = 'voice-chip px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/10 text-slate-200 border border-white/15 hover:bg-white/15';
+      });
+      btn.className = 'voice-chip px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white border border-indigo-400';
+      selectedVoiceName.textContent = btn.dataset.voice;
+      currentVoicePhrase = btn.dataset.phrase;
+      selectedVoicePhrase.textContent = `"${currentVoicePhrase}"`;
+      speakClara(currentVoicePhrase);
+    });
+
+    document.getElementById('previewVoiceBtn').addEventListener('click', () => {
+      speakClara(currentVoicePhrase);
+    });
+
+    // Floating Bottom-Right Robot Popover
+    const botPanel = document.getElementById('botPanel');
+    const botLauncher = document.getElementById('botLauncher');
+    const botCloseBtn = document.getElementById('botCloseBtn');
+    const botMuteBtn = document.getElementById('botMuteBtn');
+    const botMessages = document.getElementById('botMessages');
+    const botForm = document.getElementById('botForm');
+    const botInput = document.getElementById('botInput');
+    let greetedOnce = false;
+
+    function toggleBotPanel(forceOpen) {
+      const willOpen = typeof forceOpen === 'boolean' ? forceOpen : botPanel.classList.contains('hidden');
+      botPanel.classList.toggle('hidden', !willOpen);
+      if (willOpen && !greetedOnce) {
+        greetedOnce = true;
+        speakClara('Welcome. How can I help you today?');
+      }
+    }
+
+    botLauncher.addEventListener('click', () => toggleBotPanel());
+    botCloseBtn.addEventListener('click', () => toggleBotPanel(false));
+
+    botMuteBtn.addEventListener('click', () => {
+      voiceEnabled = !voiceEnabled;
+      botMuteBtn.textContent = voiceEnabled ? 'Voice: On' : 'Voice: Off';
+      if (!voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    });
+
+    async function sendBotMessage(text) {
+      const u = document.createElement('div');
+      u.className = 'bg-indigo-600 text-white rounded-xl rounded-tr-none p-2.5 ml-8 shadow-sm';
+      u.textContent = text;
+      botMessages.appendChild(u);
+
+      const { reply, spokenByServer } = await executeClaraCommand(text);
+      const c = document.createElement('div');
+      c.className = 'bg-white border border-slate-200 rounded-xl rounded-tl-none p-2.5 mr-6 text-slate-700 shadow-sm';
+      c.innerHTML = '<span class="font-semibold text-indigo-600 block mb-0.5">Clara</span><span></span>';
+      c.querySelector('span:last-child').textContent = reply;
+      botMessages.appendChild(c);
+      botMessages.scrollTop = botMessages.scrollHeight;
+      if (!spokenByServer) speakClara(reply);
+    }
+
+    botForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = botInput.value.trim();
+      if (!val) return;
+      botInput.value = '';
+      sendBotMessage(val);
+    });
+
+    document.querySelectorAll('.bot-chip').forEach(btn => {
+      btn.addEventListener('click', () => sendBotMessage(btn.dataset.botcmd));
+    });
+
+    // v7 mobile/desktop browser voice: foreground wake phrase + command capture.
+    // Browser speech recognition requires HTTPS (or localhost) and mic permission.
+    const wakeToggle = document.getElementById('wakeToggle');
+    const wakeState = document.getElementById('wakeState');
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let wakeRec = null, wakeOn = false, awaitingCommand = false, wakeTimer = null;
+    function startWakeListening() {
+      if (!SpeechRec) { wakeState.textContent = 'Speech recognition unavailable. Use chat or CLARA desktop hands-free mode.'; return; }
+      wakeRec = new SpeechRec(); wakeRec.lang = 'en-IN'; wakeRec.continuous = true; wakeRec.interimResults = false;
+      wakeRec.onresult = (event) => {
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (!event.results[i].isFinal) continue;
+          const heard = event.results[i][0].transcript.trim();
+          const low = heard.toLowerCase();
+          if (!awaitingCommand && /\b(clara|clara hey|hey clara)\b/.test(low)) {
+            const after = heard.replace(/.*?\b(?:hey\s+)?clara\b/i, '').trim();
+            if (after.length > 2) { runSimCommand(after); wakeState.textContent = 'Command sent'; }
+            else { awaitingCommand = true; wakeState.textContent = 'Listening for your command…'; clearTimeout(wakeTimer); wakeTimer = setTimeout(() => { awaitingCommand = false; wakeState.textContent = 'Say “Clara” + command'; }, 8000); }
+          } else if (awaitingCommand) {
+            awaitingCommand = false; clearTimeout(wakeTimer); runSimCommand(heard); wakeState.textContent = 'Command sent. Say “Clara” again.';
+          }
+        }
+      };
+      wakeRec.onerror = (e) => { wakeState.textContent = 'Mic/recognition: ' + e.error + '. Keep app open and allow microphone.'; };
+      wakeRec.onend = () => { if (wakeOn) { try { wakeRec.start(); } catch (_) {} } };
+      try { wakeRec.start(); wakeState.textContent = 'Listening in foreground — say “Clara”'; wakeToggle.textContent = '■ Stop Clara'; } catch (_) { wakeState.textContent = 'Tap start again and allow microphone'; }
+    }
+    wakeToggle?.addEventListener('click', () => { wakeOn = !wakeOn; if (wakeOn) startWakeListening(); else { try { wakeRec?.stop(); } catch (_) {} wakeToggle.textContent = '● Start Clara'; wakeState.textContent = 'Voice paused'; } });
+    document.getElementById('mobileChat')?.addEventListener('click', () => { botPanel.classList.remove('hidden'); botInput?.focus(); });
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('/sw.js').catch(() => {});
+
+    // Setup Modal
+    const setupModal = document.getElementById('setupModal');
+    const openModal = () => setupModal.classList.remove('hidden');
+    const closeModal = () => setupModal.classList.add('hidden');
+
+    document.getElementById('openSetupBtn').addEventListener('click', () => document.getElementById('cloud-account').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    document.getElementById('heroSetupBtn').addEventListener('click', openModal);
+    document.getElementById('closeSetupBtn').addEventListener('click', closeModal);
+    document.getElementById('doneSetupBtn').addEventListener('click', closeModal);
+    setupModal.addEventListener('click', (e) => {
+      if (e.target === setupModal) closeModal();
+    });
+  </script>
+</body>
+</html>

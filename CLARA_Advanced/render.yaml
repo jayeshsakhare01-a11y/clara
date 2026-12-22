@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: clara-cloud
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements-cloud.txt
+    startCommand: uvicorn cloud_server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/status
+    disk:
+      name: clara-cloud-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.17
+      - key: CLARA_DATA_DIR
+        value: /var/data
+      - key: CLARA_COOKIE_SECURE
+        value: "true"
+      - key: CLARA_SESSION_HOURS
+        value: "168"

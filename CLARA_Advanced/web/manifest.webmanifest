@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "CLARA — Personal AI Assistant",
+  "short_name": "CLARA",
+  "description": "Secure cloud-connected CLARA assistant with a private Windows companion",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8fafc",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {"src": "/clara-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/clara-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
